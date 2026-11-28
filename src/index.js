@@ -74,7 +74,10 @@ client.once(Events.ClientReady, async c => {
 });
 
 // Runs on first login and after a full reconnect, which clears the bot's status.
-client.on(Events.ShardReady, () => presence.apply(client));
+client.on(Events.ShardReady, () => {
+	presence.apply(client);
+	presence.start(client);
+});
 
 // Autorole for new members
 client.on(Events.GuildMemberAdd, member => {
@@ -140,6 +143,7 @@ client.on(Events.InteractionCreate, async interaction => {
 		if (!interaction.isChatInputCommand()) return;
 		const command = client.commands.get(interaction.commandName);
 		if (!command) return;
+		presence.count('commandsRun');
 		await command.execute(interaction);
 	} catch (error) {
 		console.error(error);

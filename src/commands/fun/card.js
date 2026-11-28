@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const sts2 = require('../../lib/sts2');
+const presence = require('../../lib/presence');
 
 module.exports = {
 	data: new SlashCommandBuilder()
@@ -24,6 +25,7 @@ module.exports = {
 		}
 		await interaction.deferReply();
 		await interaction.editReply(await sts2.buildCardMessage(card, 'base'));
+		presence.noteLookup('card', card.name);
 	},
 
 	async autocomplete(interaction) {
@@ -52,6 +54,7 @@ module.exports = {
 			seen.add(card.name);
 			if (seen.size > 3) break;
 			await message.reply({ ...await sts2.buildCardMessage(card, 'base'), allowedMentions: { repliedUser: false } });
+			presence.noteLookup('card', card.name);
 		}
 	},
 };

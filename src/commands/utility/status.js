@@ -24,7 +24,7 @@ module.exports = {
 				.addChoices(...Object.entries(presence.ONLINE_STATES).map(([value, name]) => ({ name, value }))))
 			.addStringOption(o => o.setName('url').setDescription('Twitch or YouTube link (required for Streaming)')))
 		.addSubcommand(s => s.setName('show').setDescription('Show the bot\'s current status'))
-		.addSubcommand(s => s.setName('reset').setDescription('Go back to Listening to you <3')),
+		.addSubcommand(s => s.setName('reset').setDescription('Go back to the rotating status')),
 	async execute(interaction) {
 		const reply = content => interaction.reply({ content, flags: MessageFlags.Ephemeral });
 		const sub = interaction.options.getSubcommand();
@@ -46,7 +46,7 @@ module.exports = {
 		const status = {
 			type,
 			text,
-			online: interaction.options.getString('online') ?? presence.getStatus().online,
+			online: interaction.options.getString('online') ?? presence.getStatus()?.online ?? 'online',
 			...(type === 'streaming' ? { url } : {}),
 		};
 		presence.setStatus(interaction.client, status);

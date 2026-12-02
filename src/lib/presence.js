@@ -7,14 +7,16 @@ const storage = require('./storage');
 const SCOPE = '_bot';
 const KEY = 'status';
 
-// The rotating status. Edit freely: each line is { type, text }, where type is one of ACTIVITY_TYPES.
+// The rotating status. Edit freely: each line is { type, text, online }.
+//   type:   one of ACTIVITY_TYPES below (custom, listening, playing, watching, competing)
+//   online: the status dot: 'online' (green), 'idle' (yellow), 'dnd' (red) or 'invisible'
 // {relic} and {card} become the last relic / card someone looked up (the line is skipped until then).
 const ROTATION = [
-	{ type: 'custom', text: 'wrapping my red scarf' },
-	{ type: 'custom', text: 'tinkering with {relic}' },
-	{ type: 'custom', text: 'staring at {card}' },
-	{ type: 'custom', text: 'wishing for slep tiem' },
-	{ type: 'listening', text: 'you <3' },
+	{ type: 'custom', text: 'red is the colour of heroes', online: 'dnd' },
+	{ type: 'custom', text: 'tinkering with {relic}', online: 'idle' },
+	{ type: 'custom', text: 'staring at {card}', online: 'online' },
+	{ type: 'custom', text: 'wishing for slep tiem', online: 'idle' },
+	{ type: 'listening', text: 'you <3', online: 'online' },
 ];
 const ROTATE_MS = 3 * 60 * 1000;
 
@@ -50,7 +52,7 @@ function autoStatus() {
 		.map(line => ({ ...line, text: line.text.replace(/\{(relic|card)\}/g, (m, k) => fill[k] ?? m) }))
 		.filter(line => !/\{(relic|card)\}/.test(line.text));
 	const line = lines.length ? lines[step % lines.length] : { type: 'listening', text: 'you <3' };
-	return { ...line, online: 'online' };
+	return { ...line, online: ONLINE_STATES[line.online] ? line.online : 'online' };
 }
 
 function toPresence({ type, text, online, url }) {

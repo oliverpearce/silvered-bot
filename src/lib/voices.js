@@ -1,27 +1,30 @@
-// TTS voice presets, and working out which voice each person gets.
+// TTS voice profiles, and working out which voice each person gets.
 const storage = require('./storage');
-const { ttsTetoUsers } = require('../config');
 
-// pitch: 1 = normal, higher = squeakier. speed: 1 = normal.
-// host picks Google's accent for English. Add a voice by adding a line here.
+// edge: a free Microsoft Edge "Read Aloud" neural voice (no key or account needed).
+// host: the free Google Translate voice for that accent, used as a fallback if Edge fails (female only).
+// Add a voice by adding a line here. Discord's dropdown fits up to 25.
 const PRESETS = {
-	default: { label: 'Default', emoji: '🗣️', lang: 'en', host: 'https://translate.google.com', pitch: 1, speed: 1 },
-	kt: { label: 'Kasane Teto', emoji: '🥖', lang: 'en', host: 'https://translate.google.com', pitch: 1.35, speed: 1.1 },
-	us: { label: 'American', emoji: '🇺🇸', lang: 'en', host: 'https://translate.google.com', pitch: 1, speed: 1 },
-	uk: { label: 'British', emoji: '🇬🇧', lang: 'en', host: 'https://translate.google.co.uk', pitch: 1, speed: 1 },
-	au: { label: 'Aussie', emoji: '🇦🇺', lang: 'en', host: 'https://translate.google.com.au', pitch: 1, speed: 1 },
-	in: { label: 'Indian', emoji: '🇮🇳', lang: 'en', host: 'https://translate.google.co.in', pitch: 1, speed: 1 },
-	deep: { label: 'Deep', emoji: '🐻', lang: 'en', host: 'https://translate.google.com', pitch: 0.8, speed: 1 },
-	chip: { label: 'Chipmunk', emoji: '🐿️', lang: 'en', host: 'https://translate.google.com', pitch: 1.7, speed: 1.3 },
+	us: { label: 'American', gender: 'Female', name: 'Ava', emoji: '🇺🇸', edge: 'en-US-AvaNeural', host: 'https://translate.google.com' },
+	usm: { label: 'American', gender: 'Male', name: 'Andrew', emoji: '🇺🇸', edge: 'en-US-AndrewNeural', host: 'https://translate.google.com' },
+	uk: { label: 'English', gender: 'Female', name: 'Hollie', emoji: '🇬🇧', edge: 'en-GB-HollieNeural', host: 'https://translate.google.co.uk' },
+	ukm: { label: 'English', gender: 'Male', name: 'Oliver', emoji: '🇬🇧', edge: 'en-GB-OliverNeural', host: 'https://translate.google.co.uk' },
+	au: { label: 'Australian', gender: 'Female', name: 'Natasha', emoji: '🇦🇺', edge: 'en-AU-NatashaNeural', host: 'https://translate.google.com.au' },
+	aum: { label: 'Australian', gender: 'Male', name: 'William', emoji: '🇦🇺', edge: 'en-AU-WilliamMultilingualNeural', host: 'https://translate.google.com.au' },
 };
+for (const v of Object.values(PRESETS)) v.title = `${v.name} (${v.label} ${v.gender.toLowerCase()})`;
 
-// Tags people can put in their nickname, like "kt | kyra". "default" isn't one.
-const TAGS = Object.keys(PRESETS).filter(t => t !== 'default');
+const DEFAULT = 'us';
 
-// "kt | kyra" -> { tag: 'kt', name: 'kyra' }. Unknown tags are left in the name.
+// Old tags that still get removed from nicknames (and pick this voice), so "kt | kyra" is still read as "kyra".
+const ALIASES = { kt: DEFAULT };
+
+// "uk | kyra" -> { tag: 'uk', name: 'kyra' }. Unknown tags are left in the name.
 function parseNickname(displayName) {
 	const m = /^\s*([^|]{1,12}?)\s*\|\s*(.+)$/.exec(displayName ?? '');
-	if (m && TAGS.includes(m[1].toLowerCase())) return { tag: m[1].toLowerCase(), name: m[2].trim() };
+	const raw = m?.[1].toLowerCase();
+	const tag = PRESETS[raw] ? raw : ALIASES[raw];
+	if (tag) return { tag, name: m[2].trim() };
 	return { tag: null, name: (displayName ?? '').trim() };
 }
 
@@ -38,29 +41,21 @@ function setUserVoice(guildId, userId, tag) {
 	storage.set(guildId, 'ttsVoices', Object.keys(all).length ? all : null);
 }
 
-const isTetoUser = userId => ttsTetoUsers.includes(userId);
-
-// Priority: always-Teto list > /voice choice > nickname tag > default
+// Priority: saved /voice choice > nickname tag > default
 function resolve(member) {
 	const { tag, name } = parseNickname(member.displayName);
 	const spokenName = (name || member.user.username).replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
-	let key = 'default';
+	let key = DEFAULT;
 	let reason = 'default voice';
 	const saved = getUserVoice(member.guild.id, member.id);
-	if (isTetoUser(member.id)) { key = 'kt'; reason = 'always Teto (set by the bot owner)'; }
-	else if (saved) { key = saved; reason = 'your /voice choice'; }
-	else if (tag) { key = tag; reason = `the \`${tag} |\` tag in your nickname`; }
+	if (saved) { key = saved; reason = 'your saved choice'; }
+	else if (tag && tag !== DEFAULT) { key = tag; reason = `the \`${tag} |\` tag in your nickname`; }
 	return { key, voice: PRESETS[key], spokenName, reason };
 }
 
-// ffmpeg args that turn Google's 24 kHz mp3 (on stdin) into Discord's 48 kHz PCM, with pitch and speed applied.
-function ffmpegArgs(voice) {
-	const args = ['-analyzeduration', '0', '-loglevel', '0', '-f', 'mp3', '-i', '-'];
-	if (voice.pitch !== 1 || voice.speed !== 1) {
-		args.push('-af', `asetrate=24000*${voice.pitch},aresample=48000,atempo=${(voice.speed / voice.pitch).toFixed(4)}`);
-	}
-	args.push('-f', 's16le', '-ar', '48000', '-ac', '2');
-	return args;
+// ffmpeg args that turn an mp3 (on stdin) into Discord's 48 kHz stereo PCM.
+function ffmpegArgs() {
+	return ['-analyzeduration', '0', '-loglevel', '0', '-f', 'mp3', '-i', '-', '-f', 's16le', '-ar', '48000', '-ac', '2'];
 }
 
-module.exports = { PRESETS, TAGS, parseNickname, getUserVoice, setUserVoice, isTetoUser, resolve, ffmpegArgs };
+module.exports = { PRESETS, DEFAULT, parseNickname, getUserVoice, setUserVoice, resolve, ffmpegArgs };

@@ -3,20 +3,19 @@ const voices = require('../../lib/voices');
 const tts = require('../../lib/tts');
 
 const choices = [
-	...Object.entries(voices.PRESETS).filter(([tag]) => tag !== 'default').map(([tag, v]) => ({ name: v.label, value: tag })),
+	...Object.entries(voices.PRESETS).map(([tag, v]) => ({ name: v.title, value: tag })),
 	{ name: 'Reset (use nickname tag or default)', value: 'reset' },
 ];
 
 // Saves the voice and returns the confirmation text.
 function setVoice(guildId, target, tag, isSelf) {
-	const key = tag === 'reset' || tag === 'default' ? null : tag;
+	const key = tag === 'reset' ? null : tag;
 	voices.setUserVoice(guildId, target.id, key);
 	const who = isSelf ? 'Your' : `<@${target.id}>'s`;
-	let msg = key
-		? `${who} voice is now ${voices.PRESETS[key].emoji} **${voices.PRESETS[key].label}**.`
+	const v = voices.PRESETS[key];
+	return v
+		? `${who} voice is now ${v.emoji} **${v.title}**.`
 		: `${who} voice was reset. It now comes from the nickname tag, or the default.`;
-	if (voices.isTetoUser(target.id) && key !== 'kt') msg += `\n(${isSelf ? 'You\'re' : 'They\'re'} on the always-Teto list, so Teto still wins.)`;
-	return msg;
 }
 
 module.exports = {

@@ -43,7 +43,7 @@ module.exports = {
                 { name: '/card *[name]*  or  [[card name]]', value: `look up a Slay the Spire 2 card, with buttons for upgraded and beta art`},
                 { name: '/relic *[name]*  or  {{relic name}}', value: `look up a Slay the Spire 2 relic`},
                 { name: '/join  ·  /leave  ·  /skip', value: `read this channel's messages out loud in your voice call`},
-                { name: '/voice *[voice]* *[user]*  ·  /voices', value: `pick your TTS voice, or put a tag in your nickname like \`kt | kyra\` for Kasane Teto`},
+                { name: '/voice *[voice]* *[user]*  ·  /voices', value: `pick your TTS voice (American, English or Australian, female or male)`},
             )
             .setFooter({ text: 'Fun' })
             .setTimestamp()

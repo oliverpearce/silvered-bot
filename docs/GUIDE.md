@@ -61,14 +61,17 @@ Join a voice channel and run `/join` in a text channel. The bot joins your call 
 
 `/join` posts a public embed with a **Join Call** button and a live list of who's listening. It changes to **Call ended** when the bot leaves. The person who ran it also gets a private panel with a voice picker, **Skip** and **Leave**. The bot leaves on its own when everyone else has left.
 
-**Voices:** Default, Kasane Teto (`kt`), American (`us`), British (`uk`), Aussie (`au`), Indian (`in`), Deep (`deep`) and Chipmunk (`chip`). A person's voice is chosen in this order:
+**Voices:** each accent has a female and a male voice:
 
-1. Their user ID is listed in `TTS_TETO_USERS` in `.env`, so they always get Teto
-2. Their `/voice` choice (saved per server)
-3. A tag at the start of their nickname: `kt | kyra` gets Teto and is read as "kyra"
-4. Otherwise, the default voice
+| Accent | Female | Male |
+|---|---|---|
+| American | Ava (`us`, the default) | Andrew (`usm`) |
+| English | Hollie (`uk`) | Oliver (`ukm`) |
+| Australian | Natasha (`au`) | William (`aum`) |
 
-The voices use Google Translate's free TTS, with pitch and speed changed by ffmpeg. The Teto voice is a high-pitched approximation, not her real voicebank. Change or add voices in `src/lib/voices.js`.
+A person's voice is their `/voice` or dropdown choice (saved per server). If they haven't picked one, a tag at the start of their nickname decides it: `uk | kyra` gets Hollie and is read as "kyra". Otherwise they get the default voice.
+
+These are Microsoft Edge's free "Read Aloud" neural voices, used through the `msedge-tts` package. They need no key, account or billing. The service is unofficial, so it could change. If it fails, the bot uses Google Translate's free voice in the same accent, which is female only and more robotic. Change or add voices in `src/lib/voices.js`.
 
 The bot needs **Connect** and **Speak** in the voice channel.
 

@@ -8,6 +8,7 @@ const googleTTS = require('google-tts-api');
 const {
 	EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, PermissionFlagsBits,
 } = require('discord.js');
+const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
 const voices = require('./voices');
 
 const NAME_REPEAT_MS = 30_000; // don't repeat "kyra says" for back-to-back messages
@@ -160,16 +161,10 @@ async function pump(s) {
 	try {
 		while (s.queue.length && !s.ended) {
 			const { text, voice } = s.queue.shift();
-			let mp3;
-			try {
-				const parts = await googleTTS.getAllAudioBase64(text, { lang: voice.lang, host: voice.host, splitPunct: ',.?!;:' });
-				mp3 = Buffer.concat(parts.map(p => Buffer.from(p.base64, 'base64')));
-			} catch (e) {
-				console.warn('[tts] google:', e.message);
-				continue;
-			}
+			const mp3 = await synthesize(text, voice);
+			if (!mp3) continue;
 			if (s.ended) break;
-			const ffmpeg = new prism.FFmpeg({ args: voices.ffmpegArgs(voice) });
+			const ffmpeg = new prism.FFmpeg({ args: voices.ffmpegArgs() });
 			ffmpeg.on('error', e => console.warn('[tts] ffmpeg:', e.message));
 			ffmpeg.end(mp3);
 			const resource = createAudioResource(ffmpeg, { inputType: StreamType.Raw });
@@ -178,6 +173,50 @@ async function pump(s) {
 		}
 	} finally {
 		s.busy = false;
+	}
+}
+
+// Edge's neural voice, or the free Google Translate voice if Edge fails.
+const escapeXml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+let lastEdgeWarn = 0;
+
+async function edgeSynth(text, voice) {
+	const edge = new MsEdgeTTS();
+	let timer;
+	try {
+		await edge.setMetadata(voice.edge, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+		const read = (async () => {
+			const chunks = [];
+			for await (const c of edge.toStream(escapeXml(text)).audioStream) chunks.push(c);
+			return Buffer.concat(chunks);
+		})();
+		const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), 15_000); });
+		const mp3 = await Promise.race([read, timeout]);
+		if (!mp3.length) throw new Error('no audio returned');
+		return mp3;
+	} finally {
+		clearTimeout(timer);
+		edge.close();
+	}
+}
+
+async function synthesize(text, voice) {
+	try {
+		// Edge drops a connection now and then, so try twice before falling back.
+		return await edgeSynth(text, voice).catch(() => edgeSynth(text, voice));
+	} catch (e) {
+		// Warn at most once a minute so an outage doesn't flood the logs.
+		if (Date.now() - lastEdgeWarn > 60_000) {
+			lastEdgeWarn = Date.now();
+			console.warn('[tts] Edge voice failed, using the Google voice:', e.message);
+		}
+	}
+	try {
+		const parts = await googleTTS.getAllAudioBase64(text, { lang: 'en', host: voice.host, splitPunct: ',.?!;:' });
+		return Buffer.concat(parts.map(p => Buffer.from(p.base64, 'base64')));
+	} catch (e) {
+		console.warn('[tts] google translate:', e.message);
+		return null;
 	}
 }
 
@@ -255,7 +294,7 @@ function buildPanel(s, endReason) {
 			{ name: 'Reading messages in', value: `<#${s.textChannelId}>`, inline: true },
 			{ name: `Listening (${listeners.length})`, value: list || 'nobody yet' },
 		)
-		.setFooter({ text: 'Tip: put "kt | " in front of your nickname for the Kasane Teto voice' });
+		.setFooter({ text: 'Pick your voice with /voice' });
 	const row = new ActionRowBuilder().addComponents(
 		new ButtonBuilder()
 			.setStyle(ButtonStyle.Link)
@@ -278,18 +317,18 @@ function buildControls(member) {
 			'`/voice <voice> [user]` change your voice (Manage Server can set other people\'s)',
 			'`/voices` list every voice and see which one you have',
 			'',
-			`Or put a tag in front of your nickname, like \`kt | ${voices.parseNickname(member.displayName).name}\`. The tag isn't read out.`,
+			'Or pick a voice from the dropdown below.',
 		].join('\n'))
-		.addFields({ name: 'Your voice', value: `${voice.emoji} **${voice.label}** (${reason})` });
+		.addFields({ name: 'Your voice', value: `${voice.emoji} **${voice.title}** (${reason})` });
 
 	const menu = new StringSelectMenuBuilder()
 		.setCustomId('tts:voice')
 		.setPlaceholder('Pick your voice')
 		.addOptions(Object.entries(voices.PRESETS).map(([tag, v]) => ({
-			label: v.label,
+			label: `${v.name} · ${v.label} ${v.gender.toLowerCase()}`,
 			value: tag,
 			emoji: v.emoji,
-			description: tag === 'default' ? 'No custom voice' : `Nickname tag: ${tag} |`,
+			description: tag === voices.DEFAULT ? 'Default voice' : `Or nickname tag: ${tag} |`,
 			default: tag === key,
 		})));
 	const buttons = new ActionRowBuilder().addComponents(
@@ -299,4 +338,4 @@ function buildControls(member) {
 	return { embeds: [embed], components: [new ActionRowBuilder().addComponents(menu), buttons] };
 }
 
-module.exports = { get, join, leave, skip, checkInCall, onMessage, onVoiceStateUpdate, cleanText, buildPanel, buildControls };
+module.exports = { get, join, leave, skip, checkInCall, onMessage, onVoiceStateUpdate, cleanText, synthesize, buildPanel, buildControls };

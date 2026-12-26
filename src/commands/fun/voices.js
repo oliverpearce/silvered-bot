@@ -7,15 +7,15 @@ module.exports = {
 		.setDescription('List the TTS voices and see which one you have'),
 	async execute(interaction) {
 		const list = Object.entries(voices.PRESETS)
-			.map(([tag, v]) => `${v.emoji} **${v.label}** ${tag === 'default' ? '(no tag)' : `\`${tag} |\``}`)
+			.map(([tag, v]) => `${v.emoji} **${v.title}** · tag \`${tag} |\`${tag === voices.DEFAULT ? ' (default)' : ''}`)
 			.join('\n');
 		const embed = new EmbedBuilder()
 			.setColor('LuminousVividPink')
 			.setTitle('🗣️ TTS voices')
-			.setDescription(`${list}\n\nPick one with \`/voice\`, or put its tag in front of your nickname (like \`kt | kyra\`).`);
+			.setDescription(`${list}\n\nPick one with \`/voice\` or the dropdown from \`/join\`, or put its tag in front of your nickname (like \`uk | kyra\`).`);
 		if (interaction.inGuild()) {
 			const { voice, reason } = voices.resolve(interaction.member);
-			embed.addFields({ name: 'Your voice', value: `${voice.emoji} **${voice.label}** (${reason})` });
+			embed.addFields({ name: 'Your voice', value: `${voice.emoji} **${voice.title}** (${reason})` });
 		}
 		await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
 	},

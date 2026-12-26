@@ -19,6 +19,8 @@
 | `/event create` / `list` / `cancel` / `timezone` | Posts an event and pings its role before it starts | See `/help` |
 | `/dashboard` | Sends a private, single-use dashboard login link | Administrator |
 | `/status set` / `show` / `reset` | Changes the bot's activity, text and online status. The choice survives restarts | Bot owner (`show`: Administrator) |
+| `/join` / `/leave` / `/skip` | Reads the channel's messages aloud in your voice call (see [TTS](#tts-in-voice-calls)) | Everyone (`/leave` and `/skip`: people in the call) |
+| `/voice` / `/voices` | Picks your TTS voice, or lists them. `/voice user:` sets someone else's | Everyone (`user:` needs Manage Server) |
 | `/help`, `/ping`, `/user`, `/avatar`, `/server`, `/botstats`, `/url-lookup`, `/echo`, `/pokeguess` | General commands | Everyone |
 
 Nobody can hand out a role at or above their own highest role. The bot's role must sit above every role it manages (Server Settings → Roles).
@@ -52,6 +54,23 @@ Menus made with `/reactionrole create` keep their role list up to date. Changes 
 - **Semi-Mod:** timeout, delete messages, manage nicknames and threads, voice mute and move
 - **Perms:** embed links, files, external emojis and stickers, create threads
 - **Non-User:** no extra permissions. To lock it out of a channel, deny **View Channel** in that channel's settings.
+
+### TTS in voice calls
+
+Join a voice channel and run `/join` in a text channel. The bot joins your call and reads that channel's messages out loud as **"kyra says hello"**, using each person's server nickname. Only messages from people in the call are read. Messages starting with `/` or `!` are skipped. Links, emoji, mentions and files are read as short words, and the name isn't repeated for quick back-to-back messages.
+
+`/join` posts a public embed with a **Join Call** button and a live list of who's listening. It changes to **Call ended** when the bot leaves. The person who ran it also gets a private panel with a voice picker, **Skip** and **Leave**. The bot leaves on its own when everyone else has left.
+
+**Voices:** Default, Kasane Teto (`kt`), American (`us`), British (`uk`), Aussie (`au`), Indian (`in`), Deep (`deep`) and Chipmunk (`chip`). A person's voice is chosen in this order:
+
+1. Their user ID is listed in `TTS_TETO_USERS` in `.env`, so they always get Teto
+2. Their `/voice` choice (saved per server)
+3. A tag at the start of their nickname: `kt | kyra` gets Teto and is read as "kyra"
+4. Otherwise, the default voice
+
+The voices use Google Translate's free TTS, with pitch and speed changed by ffmpeg. The Teto voice is a high-pitched approximation, not her real voicebank. Change or add voices in `src/lib/voices.js`.
+
+The bot needs **Connect** and **Speak** in the voice channel.
 
 ## Dashboard
 

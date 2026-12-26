@@ -1,0 +1,22 @@
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
+const voices = require('../../lib/voices');
+
+module.exports = {
+	data: new SlashCommandBuilder()
+		.setName('voices')
+		.setDescription('List the TTS voices and see which one you have'),
+	async execute(interaction) {
+		const list = Object.entries(voices.PRESETS)
+			.map(([tag, v]) => `${v.emoji} **${v.label}** ${tag === 'default' ? '(no tag)' : `\`${tag} |\``}`)
+			.join('\n');
+		const embed = new EmbedBuilder()
+			.setColor('LuminousVividPink')
+			.setTitle('🗣️ TTS voices')
+			.setDescription(`${list}\n\nPick one with \`/voice\`, or put its tag in front of your nickname (like \`kt | kyra\`).`);
+		if (interaction.inGuild()) {
+			const { voice, reason } = voices.resolve(interaction.member);
+			embed.addFields({ name: 'Your voice', value: `${voice.emoji} **${voice.label}** (${reason})` });
+		}
+		await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+	},
+};

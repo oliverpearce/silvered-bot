@@ -1,6 +1,6 @@
 # silvered-bot
 
-A Discord bot for role management, custom embeds and server administration, with a built-in web dashboard.
+A Discord bot for role management, custom embeds, server administration and text-to-speech in voice calls, with a built-in web dashboard.
 
 Made by [oliver pearce](https://github.com/oliverpearce).
 
@@ -28,7 +28,7 @@ silvered-bot/
 │  ├─ config.js             environment settings
 │  ├─ web.js                HTTPS and status page
 │  ├─ commands/
-│  │  ├─ fun/               echo, pokeguess
+│  │  ├─ fun/               card, echo, join, leave, pokeguess, relic, skip, voice, voices
 │  │  ├─ roles/             autorole, reactionrole, role, rolemenu, roles-import, setup-roles
 │  │  └─ utility/           aboutme, avatar, botstats, dashboard, embed, event, help, ping,
 │  │                         server, url-lookup, user, whois
@@ -37,7 +37,7 @@ silvered-bot/
 │  │  ├─ server.js          dashboard API
 │  │  └─ public/            dashboard web app
 │  └─ lib/                  embeds, events, message links, mod log, role menus, role utils,
-│                           scheduler, storage, welcome, who's who
+│                           scheduler, storage, TTS voices, welcome, who's who
 ├─ scripts/
 │  └─ deploy-commands.js    manual slash command registration
 └─ docs/

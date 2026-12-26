@@ -8,6 +8,7 @@ const modlog = require('./lib/modlog');
 const scheduler = require('./lib/scheduler');
 const presence = require('./lib/presence');
 const sts2 = require('./lib/sts2');
+const tts = require('./lib/tts');
 require('./lib/events'); // registers the event reminder job
 const { createDashboardHandler, startDashboard } = require('./dashboard/server');
 const { createDiscordAuth } = require('./dashboard/auth');
@@ -30,6 +31,7 @@ const client = new Client({
 		GatewayIntentBits.MessageContent,
 		GatewayIntentBits.GuildMessageReactions,
 		GatewayIntentBits.GuildModeration, // bans, for the mod log
+		GatewayIntentBits.GuildVoiceStates, // TTS in voice calls
 	],
 	// Partials let the bot see reactions on messages sent before it last restarted,
 	// and from people it hasn't cached yet.
@@ -117,6 +119,12 @@ client.on(Events.MessageDelete, message => {
 client.on(Events.MessageCreate, message => {
 	client.commands.get('card')?.onMessage(message).catch(e => console.error('[card lookup]', e.message));
 	client.commands.get('relic')?.onMessage(message).catch(e => console.error('[relic lookup]', e.message));
+	tts.onMessage(message).catch(e => console.error('[tts]', e.message));
+});
+
+// TTS: auto-leave empty calls and keep the "join the call" embed's listener list fresh
+client.on(Events.VoiceStateUpdate, (before, after) => {
+	try { tts.onVoiceStateUpdate(before, after); } catch (e) { console.error('[tts]', e.message); }
 });
 
 // Slash commands, autocomplete, role menu buttons and /embed's pop-up forms
@@ -130,6 +138,9 @@ client.on(Events.InteractionCreate, async interaction => {
 		}
 		if (interaction.isButton() && interaction.customId.startsWith('sts2r:')) {
 			return await client.commands.get('relic').handleButton(interaction);
+		}
+		if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith('tts:')) {
+			return await client.commands.get('voice').handleComponent(interaction);
 		}
 		if (interaction.isModalSubmit() && interaction.customId.startsWith('embed:')) {
 			return await client.commands.get('embed').handleModal(interaction);

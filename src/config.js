@@ -36,6 +36,8 @@ module.exports = {
 	guildId: process.env.GUILD_ID || fileConfig.guildId || '',
 	// Port for the small "I'm alive" web page.
 	port: process.env.PORT || 3000,
+	// User IDs that always get the Kasane Teto TTS voice, comma-separated.
+	ttsTetoUsers: (process.env.TTS_TETO_USERS || '').split(',').map(s => s.trim()).filter(Boolean),
 	dashboard: {
 		// DASHBOARD=local  (default) only reachable from this computer, on DASHBOARD_PORT.
 		// DASHBOARD=public serves /dashboard/ over HTTPS, with login links from /dashboard in Discord.

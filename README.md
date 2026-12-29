@@ -28,7 +28,8 @@ silvered-bot/
 │  ├─ config.js             environment settings
 │  ├─ web.js                HTTPS and status page
 │  ├─ commands/
-│  │  ├─ fun/               card, echo, join, leave, pokeguess, relic, skip, voice, voices
+│  │  ├─ fun/               callstats, card, echo, join, leave, nickname-say,
+│  │  │                      pokeguess, queue, relic, skip, slang, voice, voices
 │  │  ├─ roles/             autorole, reactionrole, role, rolemenu, roles-import, setup-roles
 │  │  └─ utility/           aboutme, avatar, botstats, dashboard, embed, event, help, ping,
 │  │                         server, url-lookup, user, whois

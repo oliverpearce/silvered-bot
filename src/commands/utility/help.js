@@ -42,8 +42,12 @@ module.exports = {
                 { name: '/echo *[input]*', value: `replies with your input!`},
                 { name: '/card *[name]*  or  [[card name]]', value: `look up a Slay the Spire 2 card, with buttons for upgraded and beta art`},
                 { name: '/relic *[name]*  or  {{relic name}}', value: `look up a Slay the Spire 2 relic`},
-                { name: '/join  ·  /leave  ·  /skip', value: `read this channel's messages out loud in your voice call`},
-                { name: '/voice *[voice]* *[user]*  ·  /voices', value: `pick your TTS voice (American, English or Australian, female or male)`},
+                { name: '/join  ·  /leave  ·  /skip', value: `read this channel's messages out loud in your voice call, with a summary when it ends`},
+                { name: '/queue', value: `see the TTS messages waiting and skip certain ones`},
+                { name: '/voice *[voice]* *[speed]* *[pitch]*  ·  /voices', value: `pick your TTS voice, speed and pitch for every server, or hear the voices first`},
+                { name: '/nickname-say *[name]*', value: `fix how TTS says your name`},
+                { name: '/slang add | remove | list', value: `words TTS reads in full, like brb`},
+                { name: '/callstats *[user]*', value: `leaderboard for time in calls, messages read and the longest call`},
             )
             .setFooter({ text: 'Fun' })
             .setTimestamp()

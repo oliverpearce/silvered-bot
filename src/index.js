@@ -127,6 +127,11 @@ client.on(Events.VoiceStateUpdate, (before, after) => {
 	try { tts.onVoiceStateUpdate(before, after); } catch (e) { console.error('[tts]', e.message); }
 });
 
+// TTS: voice channel statuses, which discord.js has no event for
+client.on(Events.Raw, packet => {
+	try { tts.onRaw(packet); } catch (e) { console.error('[tts]', e.message); }
+});
+
 // Slash commands, autocomplete, role menu buttons and /embed's pop-up forms
 client.on(Events.InteractionCreate, async interaction => {
 	try {
